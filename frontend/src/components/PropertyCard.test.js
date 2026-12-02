@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import PropTypes from "prop-types";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import PropertyCard from "./PropertyCard";
+import PropertyCard, { propertyCardPropTypes } from "./PropertyCard";
 import { ROUTER_FUTURE } from "../routerFuture";
 
 const PHOTOS = JSON.stringify(["https://img.test/1.jpg", "https://img.test/2.jpg", "https://img.test/3.jpg"]);
@@ -54,6 +55,32 @@ describe("PropertyCard", () => {
 
         fireEvent.click(screen.getByRole("link", { name: "10219 N Star" }));
         expect(path()).toBe("/property/1190271904");
+    });
+});
+
+// checkPropTypes only warns once per message, so every check uses its own component name.
+function propTypeErrors(props, name) {
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    PropTypes.checkPropTypes(propertyCardPropTypes, props, "prop", name);
+    const messages = spy.mock.calls.map((args) => args.join(" "));
+    spy.mockRestore();
+    return messages;
+}
+
+describe("PropertyCard propTypes", () => {
+    it("accept a real API row, including nulls for missing values", () => {
+        expect(propTypeErrors({ property: property() }, "ValidRow")).toEqual([]);
+        expect(propTypeErrors({ property: property({ sqft: null, beds: null, photos: null, listedDate: "2026-10-17" }) }, "NullRow")).toEqual([]);
+    });
+
+    it("require a property with a listing ID", () => {
+        expect(propTypeErrors({}, "NoProperty").join()).toMatch(/`property` is marked as required/);
+        expect(propTypeErrors({ property: property({ listingId: undefined }) }, "NoListingId").join()).toMatch(/property.listingId/);
+    });
+
+    it("reject wrong types", () => {
+        expect(propTypeErrors({ property: property({ price: "$385,000" }) }, "PriceString").join()).toMatch(/property.price/);
+        expect(propTypeErrors({ property: property({ photos: ["a.jpg"] }) }, "PhotosArray").join()).toMatch(/property.photos/);
     });
 });
 
