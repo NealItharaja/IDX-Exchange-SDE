@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { fetchProperties } from "../api/client";
 import Pagination from "../components/Pagination";
 import PropertyCard from "../components/PropertyCard";
 import PropertyFilters, { EMPTY_FILTERS, removeEmptyFilters } from "../components/PropertyFilters";
+import useProperties from "../hooks/useProperties";
 import "./ListingsPage.css";
 
 const PER_PAGE_OPTIONS = [10, 20, 50];
@@ -47,39 +46,7 @@ function ListingsPage() {
     const currentPage = readPage(searchParams);
     const itemsPerPage = readPerPage(searchParams);
     const sort = readSort(searchParams);
-    const [result, setResult] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
-    const data = result && result.filtersKey === filtersKey ? result.body : null;
-
-    useEffect(() => {
-        const controller = new AbortController();
-        setLoading(true);
-        setError(null);
-
-        const [sortBy, sortOrder] = sort ? sort.split(":") : [];
-        const params = {
-            ...Object.fromEntries(new URLSearchParams(filtersKey)),
-            sortBy,
-            sortOrder,
-            limit: itemsPerPage,
-            offset: (currentPage - 1) * itemsPerPage,
-        };
-
-        fetchProperties(params, { signal: controller.signal })
-            .then((body) => {
-                if (!controller.signal.aborted) setResult({ filtersKey, body });
-            })
-            .catch((err) => {
-                if (err.name !== "AbortError") setError(err.message);
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
-            });
-
-        return () => controller.abort();
-    }, [filtersKey, sort, currentPage, itemsPerPage, reloadKey]);
+    const { data, loading, error, reload } = useProperties({ filtersKey, sort, page: currentPage, perPage: itemsPerPage });
 
     const buildQuery = ({ nextFilters = filters, nextSort = sort, page = 1, perPage = itemsPerPage }) => {
         const next = new URLSearchParams(nextFilters);
@@ -98,7 +65,7 @@ function ListingsPage() {
     // New filters reset to page 1 and the default sort.
     const applyFilters = (nextFilters) => {
         const next = buildQuery({ nextFilters, nextSort: "" });
-        if (next.toString() === searchParams.toString()) setReloadKey((key) => key + 1);
+        if (next.toString() === searchParams.toString()) reload();
         else setSearchParams(next);
     };
 
@@ -169,7 +136,7 @@ function ListingsPage() {
             {!loading && error && (
                 <div className="listings-page__error" role="alert">
                     <p><strong>Couldn't load properties.</strong> {error}</p>
-                    <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
+                    <button type="button" onClick={reload}>
                         Try again
                     </button>
                 </div>
