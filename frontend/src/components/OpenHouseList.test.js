@@ -47,12 +47,9 @@ describe("OpenHouseList", () => {
     });
 
     it("leaves remarks out when an open house doesn't have any", () => {
-        const { container } = render(
-            <OpenHouseList openHouses={[openHouse({ id: 2, startTime: "11:00:00", endTime: "14:00:00" })]} />,
-        );
+        render(<OpenHouseList openHouses={[openHouse({ id: 2, startTime: "11:00:00", endTime: "14:00:00" })]} />);
 
-        expect(screen.getByText("11:00 AM – 2:00 PM")).toBeInTheDocument();
-        expect(container.querySelector(".open-houses__remarks")).toBeNull();
+        expect(screen.getByRole("listitem")).toHaveTextContent(/^Friday, September 18, 2026\s*11:00 AM – 2:00 PM$/);
     });
 
     it('shows "No open houses scheduled" when there are none', () => {

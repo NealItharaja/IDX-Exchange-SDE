@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import Pagination from "./Pagination";
 
 function renderPagination(currentPage, totalPages, props = {}) {
@@ -10,8 +10,10 @@ function renderPagination(currentPage, totalPages, props = {}) {
 }
 
 // What the user sees between Previous and Next, e.g. "1 ... 4 5 6 ... 24".
-function visiblePages(container) {
-    return [...container.querySelectorAll(".pagination__pages li")].map((li) => li.textContent).join(" ");
+// hidden: true includes the "..." items, which are aria-hidden.
+function visiblePages() {
+    const nav = screen.getByRole("navigation", { name: "Pagination" });
+    return within(nav).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent).join(" ");
 }
 
 const previous = () => screen.getByRole("button", { name: "Previous" });
@@ -27,36 +29,36 @@ describe("Pagination", () => {
     });
 
     it("first page: Previous is disabled, Next is enabled and page 1 is current", () => {
-        const { container } = renderPagination(1, 24);
+        renderPagination(1, 24);
 
         expect(previous()).toBeDisabled();
         expect(next()).toBeEnabled();
         expect(screen.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
-        expect(visiblePages(container)).toBe("1 2 3 4 5 ... 24");
+        expect(visiblePages()).toBe("1 2 3 4 5 ... 24");
     });
 
     it("last page: Next is disabled and Previous is enabled", () => {
-        const { container } = renderPagination(24, 24);
+        renderPagination(24, 24);
 
         expect(next()).toBeDisabled();
         expect(previous()).toBeEnabled();
         expect(screen.getByRole("button", { name: "Page 24" })).toHaveAttribute("aria-current", "page");
-        expect(visiblePages(container)).toBe("1 ... 20 21 22 23 24");
+        expect(visiblePages()).toBe("1 ... 20 21 22 23 24");
     });
 
     it("middle page: shows ellipsis on both sides", () => {
-        const { container } = renderPagination(5, 24);
+        renderPagination(5, 24);
 
-        expect(visiblePages(container)).toBe("1 ... 4 5 6 ... 24");
+        expect(visiblePages()).toBe("1 ... 4 5 6 ... 24");
         expect(previous()).toBeEnabled();
         expect(next()).toBeEnabled();
     });
 
     it("shows every page with no ellipsis when they all fit", () => {
-        const { container } = renderPagination(3, 7);
+        renderPagination(3, 7);
 
-        expect(visiblePages(container)).toBe("1 2 3 4 5 6 7");
-        expect(container.querySelector(".pagination__ellipsis")).toBeNull();
+        expect(visiblePages()).toBe("1 2 3 4 5 6 7");
+        expect(screen.queryByText("...")).not.toBeInTheDocument();
     });
 
     it("clicking a page number navigates to that page", () => {
@@ -99,17 +101,17 @@ describe("Pagination", () => {
         [23, "1 ... 20 21 22 23 24"],
         [24, "1 ... 20 21 22 23 24"],
     ])("page %i of 24 shows the last page once", (currentPage, expected) => {
-        const { container } = renderPagination(currentPage, 24);
+        renderPagination(currentPage, 24);
 
-        expect(visiblePages(container)).toBe(expected);
+        expect(visiblePages()).toBe(expected);
         expect(screen.getAllByRole("button", { name: "Page 24" })).toHaveLength(1);
     });
 
     it("never repeats a page number for any page of any size", () => {
         for (let totalPages = 2; totalPages <= 30; totalPages++) {
             for (let currentPage = 1; currentPage <= totalPages; currentPage++) {
-                const { container, unmount } = renderPagination(currentPage, totalPages);
-                const numbers = visiblePages(container).split(" ").filter((text) => text !== "...");
+                const { unmount } = renderPagination(currentPage, totalPages);
+                const numbers = visiblePages().split(" ").filter((text) => text !== "...");
 
                 expect(new Set(numbers).size).toBe(numbers.length);
                 expect(numbers[0]).toBe("1");

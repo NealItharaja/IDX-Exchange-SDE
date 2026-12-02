@@ -2,6 +2,7 @@ const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const app = require("../server");
 const pool = require("../db/pool");
+const logger = require("../utils/logger");
 const { parseListingId } = require("../utils/propertyQuery");
 
 let server;
@@ -135,13 +136,13 @@ describe("GET /api/properties/:id/openhouses", () => {
 describe("request logger", () => {
     it("prints method, URL, status code and duration for every request", async () => {
         const lines = [];
-        const original = console.log;
-        console.log = (...args) => lines.push(args.join(" "));
+        const original = logger.info;
+        logger.info = (line) => lines.push(line);
         try {
             await get("/api/properties/abc123");
             await get(`/api/properties/${withOpenHouse}`);
         } finally {
-            console.log = original;
+            logger.info = original;
         }
 
         assert.ok(lines.some((line) => /^\[.+Z\] GET \/api\/properties\/abc123 400 \d+\.\d{2}ms$/.test(line)));
