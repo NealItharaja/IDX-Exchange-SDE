@@ -14,6 +14,12 @@ function openLightbox() {
     return dialog();
 }
 
+// A real key press goes to whatever has focus, so the dialog must actually be focused to get it.
+function pressKey(key) {
+    expect(dialog()).toHaveFocus();
+    fireEvent.keyDown(dialog(), { key });
+}
+
 describe("PropertyImageGallery", () => {
     it("parses L_Photos and shows the first photo with a thumbnail strip", () => {
         render(<PropertyImageGallery photos={JSON.stringify(URLS)} alt="10219 N Star" />);
@@ -65,11 +71,11 @@ describe("Lightbox", () => {
         render(<PropertyImageGallery photos={JSON.stringify(URLS)} />);
         openLightbox();
 
-        fireEvent.keyDown(document.activeElement, { key: "ArrowRight" });
+        pressKey("ArrowRight");
         expect(lightboxImage()).toHaveAttribute("src", URLS[1]);
 
-        fireEvent.keyDown(document.activeElement, { key: "ArrowLeft" });
-        fireEvent.keyDown(document.activeElement, { key: "ArrowLeft" });
+        pressKey("ArrowLeft");
+        pressKey("ArrowLeft");
         expect(lightboxImage()).toHaveAttribute("src", URLS[2]);
 
         fireEvent.click(within(dialog()).getByRole("button", { name: "Next photo" }));
@@ -81,11 +87,10 @@ describe("Lightbox", () => {
         render(<PropertyImageGallery photos={JSON.stringify(URLS)} />);
         openLightbox();
 
-        // Like a real key press, the event goes to whatever element has focus.
-        fireEvent.keyDown(document.activeElement, { key: "Escape" });
+        pressKey("Escape");
 
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(openButton());
+        expect(openButton()).toHaveFocus();
     });
 
     it("closes on a click outside the photo but not on the photo itself", () => {
@@ -115,7 +120,7 @@ describe("Lightbox", () => {
         openLightbox();
 
         expect(within(dialog()).queryByRole("button", { name: "Next photo" })).not.toBeInTheDocument();
-        fireEvent.keyDown(document.activeElement, { key: "ArrowRight" });
+        pressKey("ArrowRight");
         expect(lightboxImage()).toHaveAttribute("src", URLS[0]);
     });
 });
