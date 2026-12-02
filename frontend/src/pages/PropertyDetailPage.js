@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { fetchOpenHouses, fetchPropertyDetail } from "../api/client";
 import OpenHouseList from "../components/OpenHouseList";
 import PropertyImageGallery from "../components/PropertyImageGallery";
 import PropertyMap, { toCoordinate } from "../components/PropertyMap";
+import usePropertyDetail from "../hooks/usePropertyDetail";
 import { formatNumber, formatPrice, humanize } from "../utils/format";
 import "./PropertyDetailPage.css";
 
@@ -50,45 +50,11 @@ function PropertyDetailPage() {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
-    const [property, setProperty] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [openHouses, setOpenHouses] = useState(null);
-    const [openHousesError, setOpenHousesError] = useState(null);
-    const [reloadKey, setReloadKey] = useState(0);
+    const { property, loading, error, openHouses, openHousesError, reload } = usePropertyDetail(id);
 
     useEffect(() => {
-        const controller = new AbortController();
-        const { signal } = controller;
-
-        setLoading(true);
-        setError(null);
-        setProperty(null);
-        setOpenHouses(null);
-        setOpenHousesError(null);
         window.scrollTo(0, 0);
-
-        fetchPropertyDetail(id, { signal })
-            .then((body) => {
-                if (!signal.aborted) setProperty(body);
-            })
-            .catch((err) => {
-                if (err.name !== "AbortError") setError(err);
-            })
-            .finally(() => {
-                if (!signal.aborted) setLoading(false);
-            });
-
-        fetchOpenHouses(id, { signal })
-            .then((body) => {
-                if (!signal.aborted) setOpenHouses(Array.isArray(body) ? body : []);
-            })
-            .catch((err) => {
-                if (err.name !== "AbortError") setOpenHousesError(err.message);
-            });
-
-        return () => controller.abort();
-    }, [id, reloadKey]);
+    }, [id]);
 
     const goBack = () => {
         if (location.key !== "default") navigate(-1);
@@ -122,7 +88,7 @@ function PropertyDetailPage() {
                     <p>{error ? error.message : "This property couldn't be loaded."}</p>
                     <div className="property-detail__error-actions">
                         {error && error.status !== 400 && error.status !== 404 && (
-                            <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
+                            <button type="button" onClick={reload}>
                                 Try again
                             </button>
                         )}
