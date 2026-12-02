@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../db/pool");
+const logger = require("../utils/logger");
 const { parsePropertyQuery, parseListingId, buildPropertyQueries } = require("../utils/propertyQuery");
 const router = express.Router();
 
@@ -23,7 +24,7 @@ router.get("/", async (req, res) => {
             results: resultRows,
         });
     } catch (err) {
-        console.error("GET /api/properties failed:", err);
+        logger.error("GET /api/properties failed:", err);
         res.status(500).json({ error: "Failed to fetch properties" });
     }
 });
@@ -59,7 +60,7 @@ router.get("/:id/openhouses", async (req, res) => {
 
         res.json(openHouses);
     } catch (err) {
-        console.error(`GET /api/properties/${listingId}/openhouses failed:`, err);
+        logger.error(`GET /api/properties/${listingId}/openhouses failed:`, err);
         res.status(500).json({ error: "Failed to fetch open houses" });
     }
 });
@@ -81,7 +82,7 @@ router.get("/:id", async (req, res) => {
 
         res.json(properties[0]);
     } catch (err) {
-        console.error(`GET /api/properties/${listingId} failed:`, err);
+        logger.error(`GET /api/properties/${listingId} failed:`, err);
         res.status(500).json({ error: "Failed to fetch property" });
     }
 });

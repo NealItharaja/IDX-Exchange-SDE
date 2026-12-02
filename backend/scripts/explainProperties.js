@@ -3,6 +3,7 @@
 require("dotenv").config();
 
 const pool = require("../db/pool");
+const logger = require("../utils/logger");
 const { parsePropertyQuery, buildPropertyQueries } = require("../utils/propertyQuery");
 
 const RUNS = 5;
@@ -61,21 +62,21 @@ function buildQueries(query) {
 
 async function printFullExplain() {
     const { count, results } = buildQueries(MOST_COMPLEX);
-    console.log(`\nMost complex query: ?${new URLSearchParams(MOST_COMPLEX)}`);
+    logger.info(`\nMost complex query: ?${new URLSearchParams(MOST_COMPLEX)}`);
 
     for (const [label, { sql, values }] of [["count", count], ["results", results]]) {
-        console.log(`\n--- ${label} ---\n${sql.replace(/\s+/g, " ").trim()}\nvalues: ${JSON.stringify(values)}`);
+        logger.info(`\n--- ${label} ---\n${sql.replace(/\s+/g, " ").trim()}\nvalues: ${JSON.stringify(values)}`);
         const [plan] = await pool.execute(`EXPLAIN ${sql}`, values);
         console.table(plan);
         const [analyze] = await pool.execute(`EXPLAIN ANALYZE ${sql}`, values);
-        console.log(analyze[0]["EXPLAIN"]);
+        logger.info(analyze[0]["EXPLAIN"]);
     }
 }
 
 async function main() {
     const [indexes] = await pool.query("SHOW INDEXES FROM rets_property");
     const names = [...new Set(indexes.map((index) => index.Key_name))];
-    console.log(`Indexes on rets_property: ${names.join(", ")}\n`);
+    logger.info(`Indexes on rets_property: ${names.join(", ")}\n`);
 
     const rows = [];
     for (const query of SCENARIOS) {
@@ -92,7 +93,7 @@ async function main() {
 }
 
 main().catch(async (err) => {
-    console.error(err);
+    logger.error("explain failed:", err);
     await pool.end();
     process.exit(1);
 });
