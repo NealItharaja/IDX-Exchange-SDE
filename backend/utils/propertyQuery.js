@@ -10,9 +10,13 @@ const SORT_COLUMNS = {
 };
 
 const SORT_ORDERS = ["asc", "desc"];
+// Number("") is 0 and Number("1e3") is 1000, so values are checked against these first instead of
+// trusting Number() alone. \d is ASCII-only in JS, which also rejects full-width digits like "１２３".
 const INTEGER = /^\d+$/;
 const DECIMAL = /^\d+(\.\d+)?$/;
 const ZIPCODE = /^\d{5}$/;
+// rets_openhouse is latin1, and MySQL throws (instead of returning no rows) when it's asked to compare
+// a character latin1 can't store, so anything but plain digits is rejected before it reaches SQL.
 const LISTING_ID = /^\d{1,20}$/;
 
 const RESULT_COLUMNS = `
@@ -54,7 +58,10 @@ function parseDecimal(errors, name, raw) {
     return Number(raw);
 }
 
-// Returns { errors } if anything is invalid, otherwise { filters, limit, offset }.
+// Returns { errors } if anything is invalid, otherwise { filters, sort, limit, offset }.
+// Errors are collected rather than thrown on the first one, so the 400 lists every problem at once.
+// Unknown and repeated params (?city=a&city=b arrives as an array) are rejected up front, so
+// everything below can assume each value is a single string.
 function parsePropertyQuery(query) {
     const errors = [];
 
@@ -137,6 +144,8 @@ function buildWhereClause(filters) {
     const values = [];
 
     if (filters.city !== undefined) {
+        // L_City values can differ in casing and have stray spaces, and users type "irvine ". This exact
+        // expression is also what idx_city_price_beds indexes, so changing it would lose the index.
         conditions.push("LOWER(TRIM(L_City)) = LOWER(TRIM(?))");
         values.push(filters.city);
     }
@@ -173,6 +182,8 @@ function parseListingId(raw) {
     return { listingId: raw };
 }
 
+// Two queries with the same WHERE: the count drives pagination ("of 723"), the results are one page.
+// The count skips ORDER BY/LIMIT since sorting rows you're only counting is wasted work.
 function buildPropertyQueries({ filters, sort = null, limit, offset }) {
     const { where, values } = buildWhereClause(filters);
 
