@@ -1,9 +1,9 @@
+// Runs against the real MySQL database (needs Docker up). Run: npm run test:integration
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const app = require("../server");
-const pool = require("../db/pool");
-const logger = require("../utils/logger");
-const { parseListingId } = require("../utils/propertyQuery");
+const app = require("../../server");
+const pool = require("../../db/pool");
+const logger = require("../../utils/logger");
 
 let server;
 let baseUrl;
@@ -42,18 +42,6 @@ before(async () => {
 after(async () => {
     server.close();
     await pool.end();
-});
-
-describe("parseListingId", () => {
-    it("accepts a normal listing ID", () => {
-        assert.deepEqual(parseListingId("1190952876"), { listingId: "1190952876" });
-    });
-
-    for (const raw of ["abc123", "12.5", "-1", "1 OR 1=1", "", "1".repeat(21)]) {
-        it(`rejects "${raw.length > 25 ? `${raw.slice(0, 10)}...` : raw}"`, () => {
-            assert.ok(parseListingId(raw).error);
-        });
-    }
 });
 
 describe("GET /api/properties/:id", () => {

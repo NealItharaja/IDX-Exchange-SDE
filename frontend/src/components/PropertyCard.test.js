@@ -43,6 +43,26 @@ const path = () => screen.getByTestId("path").textContent;
 const photo = () => screen.getByRole("img");
 
 describe("PropertyCard", () => {
+    it("renders the price, address, location, stats and listed date", () => {
+        renderCard({ listedDate: "2026-10-17" });
+
+        expect(screen.getByText("$385,000")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "10219 N Star" })).toBeInTheDocument();
+        expect(screen.getByText("Morongo Valley, CA 92256")).toBeInTheDocument();
+        expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["2 bd", "1 ba", "1,388 sqft"]);
+        expect(screen.getByText("Listed Oct 17, 2026")).toBeInTheDocument();
+        expect(photo()).toHaveAttribute("alt", "10219 N Star (photo 1 of 3)");
+    });
+
+    it("shows fallbacks for missing data instead of blanks or 'null'", () => {
+        renderCard({ address: null, beds: null, sqft: null, listedDate: null });
+
+        expect(screen.getByRole("link", { name: "Address unavailable" })).toBeInTheDocument();
+        expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["— bd", "1 ba", "— sqft"]);
+        expect(screen.queryByText(/null/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/^Listed/)).not.toBeInTheDocument();
+    });
+
     it("clicking anywhere on the card navigates to /property/[listing-id]", () => {
         renderCard();
         fireEvent.click(screen.getByText("$385,000"));

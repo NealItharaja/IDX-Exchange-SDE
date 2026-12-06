@@ -1,6 +1,6 @@
 // npm run explain to explain results
 // npm run explain -- --full ( prints every EXPLAIN column + EXPLAIN ANALYZE for the most complex query)
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const pool = require("../db/pool");
 const logger = require("../utils/logger");

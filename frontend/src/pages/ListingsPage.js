@@ -39,6 +39,9 @@ function readSort(searchParams) {
     return SORT_OPTIONS.some((option) => option.value === sort) ? sort : "";
 }
 
+// All listing state (filters, sort, page, per page) lives in the URL rather than in useState, so a
+// refresh, the back button or a shared link restores exactly the same results. The read* helpers
+// fall back to defaults so a hand-edited URL like ?page=-3 or ?sortBy=id can't break the page.
 function ListingsPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const filters = readFilters(searchParams);
@@ -62,7 +65,9 @@ function ListingsPage() {
 
     const updateQuery = (changes) => setSearchParams(buildQuery(changes));
 
-    // New filters reset to page 1 and the default sort.
+    // New filters reset to page 1 and the default sort. Searching again with the same filters
+    // doesn't change the URL, so nothing would refetch; reload() forces it in that one case only
+    // (doing both would fetch twice, since the URL update and the reload don't batch together).
     const applyFilters = (nextFilters) => {
         const next = buildQuery({ nextFilters, nextSort: "" });
         if (next.toString() === searchParams.toString()) reload();
@@ -83,9 +88,14 @@ function ListingsPage() {
     };
 
     const hasFilters = Object.keys(filters).length > 0;
+    // Round up: 45 results at 20 per page is 3 pages, the last one holding 5.
     const totalPages = data ? Math.ceil(data.total / itemsPerPage) : 0;
+    // "Showing 21-40 of 723" uses the offset the API actually applied, and results.length (not
+    // itemsPerPage) for the end, so the last page shows e.g. 721-723 rather than 721-740.
     const firstShown = data ? data.offset + 1 : 0;
     const lastShown = data ? data.offset + data.results.length : 0;
+    // A page past the end (e.g. ?page=99 from an old link) comes back empty even though the search
+    // has results, which needs a different message than "no properties found".
     const pastLastPage = data && data.results.length === 0 && data.total > 0;
 
     return (

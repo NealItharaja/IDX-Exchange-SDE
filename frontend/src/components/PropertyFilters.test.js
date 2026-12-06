@@ -35,6 +35,35 @@ describe("PropertyFilters", () => {
         expect(onSearch).toHaveBeenCalledWith({ city: "Irvine", minPrice: "300000", beds: "3" });
     });
 
+    it("passes every field to onSearch with the right keys", () => {
+        const { onSearch } = renderFilters();
+
+        change("City", "Irvine");
+        change("ZIP code", "92618");
+        change("Min price", "300000");
+        change("Max price", "900000");
+        change("Beds", "3");
+        change("Baths", "1.5");
+        fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+        expect(onSearch).toHaveBeenCalledWith({
+            city: "Irvine",
+            zipcode: "92618",
+            minPrice: "300000",
+            maxPrice: "900000",
+            beds: "3",
+            baths: "1.5",
+        });
+    });
+
+    it("starts with initialValues filled in (e.g. filters restored from the URL)", () => {
+        render(<PropertyFilters onSearch={jest.fn()} onClear={jest.fn()} initialValues={{ city: "Tustin", beds: "2" }} />);
+
+        expect(screen.getByLabelText("City")).toHaveValue("Tustin");
+        expect(screen.getByLabelText("Beds")).toHaveValue("2");
+        expect(screen.getByLabelText("ZIP code")).toHaveValue("");
+    });
+
     it("searches with no filters when the form is empty", () => {
         const { onSearch } = renderFilters();
 
